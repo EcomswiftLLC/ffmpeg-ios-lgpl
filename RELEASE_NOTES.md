@@ -1,4 +1,4 @@
-LGPL-only FFmpeg for iOS 17+ (device arm64 + simulator arm64) as one dynamic framework, `FFmpegLGPL.xcframework`.
+LGPL-only FFmpeg for iOS 16+ (device arm64 + simulator arm64) as one dynamic framework, `FFmpegLGPL.xcframework`.
 
 Contents: libavformat/avcodec/avfilter/swscale/swresample/avutil, VideoToolbox + AudioToolbox, libvpx (VP8/VP9), libopus, libvorbis, libmp3lame, libwebp, dav1d. No GPL, no x264/x265/fdk-aac.
 

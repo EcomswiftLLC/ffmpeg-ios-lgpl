@@ -6,9 +6,16 @@ on:
         description: "Release tag to publish (empty = build only)"
         required: false
         default: ""
+      minver:
+        description: "Minimum iOS version of the framework"
+        required: false
+        default: "16.0"
 
 permissions:
   contents: write
+
+env:
+  MINVER: ${{ github.event.inputs.minver || '16.0' }}
 
 jobs:
   build:
@@ -68,12 +75,14 @@ jobs:
           lipo -info "$BIN"
           nm -gU "$BIN" | grep -cE ' _(avformat_open_input|avcodec_send_packet|avfilter_graph_parse_ptr|sws_scale|swr_convert|vpx_codec_vp9_cx|opus_encode|dav1d_open)$' || true
           otool -L "$BIN"
+          otool -l "$BIN" | grep -A4 LC_BUILD_VERSION | grep minos
+          otool -l "$BIN" | grep -A4 LC_BUILD_VERSION | grep -q "minos ${MINVER}"
       - name: Smoke test in simulator
         run: |
           set -euo pipefail
           SIMFW="$PWD/dist/FFmpegLGPL.xcframework/ios-arm64-simulator"
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
-          xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -isysroot "$SDK" \
+          xcrun --sdk iphonesimulator clang -target "arm64-apple-ios${MINVER}-simulator" -isysroot "$SDK" \
             -I dist/include -F "$SIMFW" -framework FFmpegLGPL -Wl,-rpath,"$SIMFW" \
             scripts/smoketest.c -o smoketest
           UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
@@ -93,5 +102,5 @@ jobs:
           TAG: ${{ github.event.inputs.tag }}
         run: |
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" --title "FFmpeg LGPL for iOS $TAG" --notes-file RELEASE_NOTES.md \
+          gh release create "$TAG" --target "$GITHUB_SHA" --latest=false --title "FFmpeg LGPL for iOS $TAG" --notes-file RELEASE_NOTES.md \
             dist/FFmpegLGPL.xcframework.zip dist/FFmpegLGPL-headers.zip dist/checksums.txt dist/ffmpeg-config-iphoneos.mak dist/smoketest-output.txt
